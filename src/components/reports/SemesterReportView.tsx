@@ -4,6 +4,8 @@ import { useSemesterReport, useRefreshSemesterReport } from "@/queries/useReport
 import { toast } from "sonner";
 import { useClasses } from "@/queries/useClassQuery";
 import { useAuth } from "@/hooks/useAuth";
+import { classTeacherService } from "@/services/classTeacherService";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -28,6 +30,7 @@ export default function SemesterReportView() {
   const [classId, setClassId] = useState<string>("");
   const [semester, setSemester] = useState<"1" | "2">("1");
   const [academicYear, setAcademicYear] = useState<string>("");
+  const [subject, setSubject] = useState<string>("Reguler");
 
   const { user } = useAuth();
   const { data: classesData } = useClasses();
@@ -44,13 +47,22 @@ export default function SemesterReportView() {
   }, [availableClasses]);
 
   const selectedClass = availableClasses.find(c => c.id === classId);
-  const className = selectedClass ? selectedClass.class_name : classId;
+  const className = selectedClass ? selectedClass.display_name : classId;
 
   useEffect(() => {
     if (academicYears.length > 0 && (!academicYear || !academicYears.includes(academicYear))) {
       setAcademicYear(academicYears[0]);
     }
   }, [academicYears, academicYear]);
+
+  // Fetch subjects for selected class
+  const { data: teachersData } = useQuery({
+    queryKey: ["classTeachers", classId],
+    queryFn: () => classTeacherService.getClassTeachers(classId),
+    enabled: !!classId,
+  });
+
+  const subjects = Array.from(new Set(teachersData?.map(t => t.subject).filter(Boolean))) || [];
 
   // Fetch report data
   const {
@@ -61,13 +73,14 @@ export default function SemesterReportView() {
     class_id: classId,
     semester,
     academic_year: academicYear,
+    subject: subject === "Reguler" ? undefined : subject,
   });
 
   const { mutate: refreshReport, isPending: isRefreshing } = useRefreshSemesterReport();
 
   const handleRefresh = () => {
     if (!classId || !semester || !academicYear) return;
-    refreshReport({ class_id: classId, semester, academic_year: academicYear }, {
+    refreshReport({ class_id: classId, semester, academic_year: academicYear, subject: subject === "Reguler" ? undefined : subject }, {
       onSuccess: () => {
         toast.success("Data laporan berhasil diperbarui");
       },
@@ -107,7 +120,7 @@ export default function SemesterReportView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-lg border">
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-lg border flex-wrap">
         <Select
           value={academicYear}
           onValueChange={(val) => setAcademicYear(val || "2024/2025")}
@@ -144,7 +157,22 @@ export default function SemesterReportView() {
           </SelectTrigger>
           <SelectContent>
             {availableClasses.map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.class_name}</SelectItem>
+              <SelectItem key={c.id} value={c.id}>{c.display_name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={subject}
+          onValueChange={(val) => setSubject(val || "Reguler")}
+        >
+          <SelectTrigger className="w-[140px] bg-background">
+            <SelectValue placeholder="Jenis Absensi" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Reguler">Reguler</SelectItem>
+            {subjects.map((sub) => (
+              <SelectItem key={sub} value={sub as string}>{sub as string}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -164,7 +192,7 @@ export default function SemesterReportView() {
             classId={classId}
             semester={semester}
             academicYear={academicYear}
-            filename={`Laporan Kehadiran Semester Kelas ${className}`}
+            filename={`Laporan_${subject.replace(/\s+/g, '_')}_Semester_${semester}_${className.replace(/\s+/g, '_')}_${academicYear.replace(/\//g, '-')}`}
           />
         </div>
       </div>
@@ -182,6 +210,12 @@ export default function SemesterReportView() {
         </div>
       ) : report ? (
         <div className="space-y-6">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-bold tracking-tight text-gray-900">
+              Laporan {subject} &mdash; Semester {semester} &mdash; {className} &mdash; {academicYear}
+            </h2>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-1 space-y-6">
               <Card>

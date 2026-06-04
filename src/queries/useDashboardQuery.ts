@@ -21,7 +21,7 @@ export interface DashboardStats {
   };
   classes: Array<{
     id: string;
-    class_name: string;
+    display_name: string;
     student_count: number;
   }>;
 }
@@ -45,7 +45,7 @@ export const useTotalClasses = (academicYear: string) => {
           total: pagination?.totalItems ?? pagination?.total ?? data.length,
           classes: data.map((c: any) => ({
             id: c.id,
-            class_name: c.class_name,
+            display_name: c.display_name,
             student_count: c.student_count || 0,
           })),
         };

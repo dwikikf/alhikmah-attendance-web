@@ -17,6 +17,7 @@ import {
 import type { RefreshTokenResponse } from "@/types/auth";
 import type { ApiErrorResponse } from "@/types/api";
 import { toast } from "sonner";
+import { translateError } from "./errorTranslation";
 
 /** Flag to prevent multiple simultaneous refresh attempts */
 let isRefreshing = false;
@@ -98,9 +99,9 @@ api.interceptors.response.use(
       // Global error handling for non-401 errors
       const errorData = error.response?.data as ApiErrorResponse;
       if (errorData?.message) {
-        toast.error(errorData.message);
+        toast.error(translateError(errorData.message));
       } else if (error.message) {
-        toast.error(error.message);
+        toast.error(translateError(error.message));
       } else {
         toast.error("Terjadi kesalahan yang tidak diketahui.");
       }

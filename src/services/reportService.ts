@@ -19,6 +19,8 @@ import type {
 export interface DailyReportParams {
   class_id: string;
   date: string; // YYYY-MM-DD
+  subject?: string;
+  academic_year?: string;
 }
 
 /**
@@ -41,6 +43,8 @@ export async function getDailyReport(
 export interface MonthlyReportParams {
   class_id: string;
   month: string; // YYYY-MM
+  subject?: string;
+  academic_year?: string;
 }
 
 /**
@@ -64,6 +68,7 @@ export interface SemesterReportParams {
   class_id: string;
   semester: "1" | "2";
   academic_year: string; // e.g., "2024/2025"
+  subject?: string;
 }
 
 /**
@@ -86,6 +91,8 @@ export async function getSemesterReport(
 export interface StudentReportParams {
   from_date: string; // YYYY-MM-DD
   to_date: string;   // YYYY-MM-DD
+  subject?: string;
+  academic_year?: string;
 }
 
 /**

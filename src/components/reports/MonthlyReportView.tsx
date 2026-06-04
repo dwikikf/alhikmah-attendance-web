@@ -5,6 +5,8 @@ import { Calendar as CalendarIcon, Loader2, RefreshCw } from "lucide-react";
 import { useMonthlyReport, useRefreshMonthlyReport } from "@/queries/useReportQuery";
 import { toast } from "sonner";
 import { useClasses } from "@/queries/useClassQuery";
+import { classTeacherService } from "@/services/classTeacherService";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -34,6 +36,8 @@ import { cn } from "@/lib/utils";
 export default function MonthlyReportView() {
   const [date, setDate] = useState<Date>(new Date()); // Using date just for selecting month/year
   const [classId, setClassId] = useState<string>("");
+  const [subject, setSubject] = useState<string>("Reguler");
+  const [academicYear, setAcademicYear] = useState<string>("");
 
   const { user } = useAuth();
   const { data: classesData } = useClasses();
@@ -44,7 +48,25 @@ export default function MonthlyReportView() {
   }) || [];
 
   const selectedClass = availableClasses.find(c => c.id === classId);
-  const className = selectedClass ? selectedClass.class_name : classId;
+  const className = selectedClass ? selectedClass.display_name : classId;
+
+  // Extract unique academic years
+  const academicYears = Array.from(new Set(availableClasses.map(c => c.academic_year).filter(Boolean))).sort().reverse();
+  
+  if (academicYears.length > 0 && !academicYear && selectedClass) {
+    setAcademicYear(selectedClass.academic_year);
+  } else if (academicYears.length > 0 && !academicYear) {
+    setAcademicYear(academicYears[0]);
+  }
+
+  // Fetch subjects for selected class
+  const { data: teachersData } = useQuery({
+    queryKey: ["classTeachers", classId],
+    queryFn: () => classTeacherService.getClassTeachers(classId),
+    enabled: !!classId,
+  });
+
+  const subjects = Array.from(new Set(teachersData?.map(t => t.subject).filter(Boolean))) || [];
 
   const monthParam = format(date, "yyyy-MM");
 
@@ -56,13 +78,15 @@ export default function MonthlyReportView() {
   } = useMonthlyReport({
     class_id: classId,
     month: monthParam,
+    subject: subject === "Reguler" ? undefined : subject,
+    academic_year: academicYear || undefined,
   });
 
   const { mutate: refreshReport, isPending: isRefreshing } = useRefreshMonthlyReport();
 
   const handleRefresh = () => {
-    if (!classId || !monthParam) return;
-    refreshReport({ class_id: classId, month: monthParam }, {
+    if (!classId || !date) return;
+    refreshReport({ class_id: classId, month: monthParam, subject: subject === "Reguler" ? undefined : subject, academic_year: academicYear || undefined }, {
       onSuccess: () => {
         toast.success("Data laporan berhasil diperbarui");
       },
@@ -102,7 +126,7 @@ export default function MonthlyReportView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-lg border">
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-lg border flex-wrap">
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select
             value={classId}
@@ -113,7 +137,40 @@ export default function MonthlyReportView() {
             </SelectTrigger>
             <SelectContent>
               {availableClasses.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{c.class_name}</SelectItem>
+                <SelectItem key={c.id} value={c.id}>{c.display_name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select
+            value={academicYear}
+            onValueChange={(val) => setAcademicYear(val || "")}
+          >
+            <SelectTrigger className="w-36 bg-background">
+              <SelectValue placeholder="Tahun Ajaran" />
+            </SelectTrigger>
+            <SelectContent>
+              {academicYears.map((year) => (
+                <SelectItem key={year} value={year}>{year}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select
+            value={subject}
+            onValueChange={(val) => setSubject(val || "Reguler")}
+          >
+            <SelectTrigger className="w-40 bg-background">
+              <SelectValue placeholder="Jenis Absensi" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Reguler">Reguler</SelectItem>
+              {subjects.map((sub) => (
+                <SelectItem key={sub} value={sub as string}>{sub as string}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -163,7 +220,7 @@ export default function MonthlyReportView() {
             reportType="bulanan"
             classId={classId}
             month={monthParam}
-            filename={`Laporan Kehadiran Bulanan Kelas ${className}`}
+            filename={`Laporan_${subject.replace(/\s+/g, '_')}_Bulanan_${className.replace(/\s+/g, '_')}_${academicYear.replace(/\//g, '-')}`}
           />
         </div>
       </div>
@@ -181,6 +238,12 @@ export default function MonthlyReportView() {
         </div>
       ) : report ? (
         <div className="space-y-6">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-bold tracking-tight text-gray-900">
+              Laporan {subject} &mdash; {className} &mdash; {academicYear}
+            </h2>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
               <CardHeader className="pb-2">

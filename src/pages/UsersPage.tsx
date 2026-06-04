@@ -73,7 +73,8 @@ export default function UsersPage() {
       setIsDeleteDialogOpen(false);
       setUserToDelete(null);
     } catch (error: any) {
-      toast.error(error.message || "Gagal menghapus pengguna");
+      // API interceptor already shows toast
+      console.error("Gagal menghapus pengguna:", error);
     }
   };
 

@@ -80,7 +80,7 @@ export default function StudentList({
       await deleteMutation.mutateAsync(deleteStudentId);
       toast.success("Siswa berhasil dihapus");
     } catch (error: any) {
-      toast.error(error.message || "Gagal menghapus siswa");
+      console.error("Gagal menghapus siswa:", error);
     } finally {
       setDeleteStudentId(null);
     }
@@ -186,7 +186,7 @@ export default function StudentList({
               <SelectItem value="all">Semua Kelas</SelectItem>
               {classesData?.data.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
-                  {c.class_name}
+                  {c.display_name}
                 </SelectItem>
               ))}
             </SelectContent>

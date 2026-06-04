@@ -6,10 +6,13 @@
 /** Class record from API */
 export interface Class {
   id: string;
-  class_name: string; // e.g., "1A", "2B"
+  room_name: string;
+  grade: number;
+  section: number | null;
+  display_name: string;
   teacher_id: string;
   teacher_name: string;
-  academic_year: string; // e.g., "2024/2025"
+  academic_year: string;
   capacity: number;
   student_count: number;
   description: string | null;
@@ -17,9 +20,41 @@ export interface Class {
   updated_at: string;
 }
 
+export interface StudentEnrollment {
+  id: string;
+  student_id: string;
+  student_name: string;
+  class_id: string;
+  class_display: string;
+  academic_year: string;
+  enrolled_at: string;
+  ended_at: string | null;
+  end_reason: 'promoted' | 'transferred' | 'graduated' | 'dropped' | null;
+}
+
+export interface ClassTeacher {
+  id: string;
+  teacher_id: string;
+  teacher_name: string;
+  class_id: string;
+  class_display: string;
+  subject: string;
+  role: 'homeroom' | 'subject_teacher';
+  academic_year: string;
+}
+
+export interface PromoteItem {
+  student_id: string;
+  student_name: string;
+  current_class_id: string;
+  target_class_id: string;
+}
+
 /** Create class DTO */
 export interface CreateClassDto {
-  class_name: string;
+  room_name: string;
+  grade: number;
+  section?: number;
   teacher_id: string;
   academic_year: string;
   capacity?: number;
@@ -28,7 +63,9 @@ export interface CreateClassDto {
 
 /** Update class DTO */
 export interface UpdateClassDto {
-  class_name?: string;
+  room_name?: string;
+  grade?: number;
+  section?: number;
   teacher_id?: string;
   capacity?: number;
   description?: string;

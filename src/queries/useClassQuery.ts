@@ -9,7 +9,7 @@ import type {
   PaginatedResponse 
 } from "@/types";
 
-export const useClasses = (params?: ClassQueryParams) => {
+export const useClasses = (params?: ClassQueryParams, options?: { enabled?: boolean }) => {
   return useQuery({
     queryKey: ["classes", params],
     queryFn: async () => {
@@ -28,6 +28,7 @@ export const useClasses = (params?: ClassQueryParams) => {
         data: res.data.data || [],
       };
     },
+    ...options,
   });
 };
 
@@ -43,7 +44,7 @@ export const useClass = (id: string) => {
   });
 };
 
-export const useClassStudents = (id: string) => {
+export const useClassStudents = (id: string, options?: { enabled?: boolean }) => {
 	return useQuery({
 		queryKey: ["classes", id, "students"],
 		queryFn: async () => {
@@ -51,7 +52,7 @@ export const useClassStudents = (id: string) => {
 			const res = await api.get<{ success: boolean; data: any[] }>(`/classes/${id}/students`);
 			return res.data.data;
 		},
-		enabled: !!id,
+		enabled: options?.enabled !== undefined ? options.enabled && !!id : !!id,
 	});
 };
 

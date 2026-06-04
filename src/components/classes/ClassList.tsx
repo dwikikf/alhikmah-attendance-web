@@ -56,10 +56,9 @@ export default function ClassList({
 
   // Filter local search since the API might not support searching by class name directly
   const filteredClasses =
-    classesData?.data.filter(
-      (c) =>
-        c.class_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.teacher_name.toLowerCase().includes(searchTerm.toLowerCase()),
+    classesData?.data.filter((c) =>
+      c.display_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.teacher_name.toLowerCase().includes(searchTerm.toLowerCase()),
     ) || [];
 
   // Mutations
@@ -71,7 +70,7 @@ export default function ClassList({
       await deleteMutation.mutateAsync(deleteClassId);
       toast.success("Kelas berhasil dihapus");
     } catch (error: any) {
-      toast.error(error.message || "Gagal menghapus kelas");
+      console.error("Gagal menghapus kelas:", error);
     } finally {
       setDeleteClassId(null);
     }
@@ -79,7 +78,7 @@ export default function ClassList({
 
   const columns = [
     {
-      key: "class_name",
+      key: "display_name",
       header: "Nama Kelas",
       sortable: true,
       cell: (row: Class) => (
@@ -87,7 +86,7 @@ export default function ClassList({
           className="font-medium cursor-pointer hover:underline text-emerald-700"
           onClick={() => onViewDetail(row)}
         >
-          {row.class_name}
+          {row.display_name}
         </div>
       ),
     },

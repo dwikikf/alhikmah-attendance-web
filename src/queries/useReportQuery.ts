@@ -12,12 +12,14 @@ import type {
  */
 export const useDailyReport = (params: ReportQueryParams) => {
   return useQuery({
-    queryKey: ["report", "daily", params.class_id, params.date],
+    queryKey: ["report", "daily", params.class_id, params.date, params.subject, params.academic_year],
     queryFn: async () => {
       if (!params.class_id || !params.date) return null;
-      const res = await api.get<{ success: boolean; data: DailyReport }>(
-        `/reports/daily?class_id=${params.class_id}&date=${params.date}`
-      );
+      let url = `/reports/daily?class_id=${params.class_id}&date=${params.date}`;
+      if (params.subject) url += `&subject=${encodeURIComponent(params.subject)}`;
+      if (params.academic_year) url += `&academic_year=${encodeURIComponent(params.academic_year)}`;
+      
+      const res = await api.get<{ success: boolean; data: DailyReport }>(url);
       return res.data.data;
     },
     enabled: !!params.class_id && !!params.date,
@@ -29,12 +31,14 @@ export const useDailyReport = (params: ReportQueryParams) => {
  */
 export const useMonthlyReport = (params: ReportQueryParams) => {
   return useQuery({
-    queryKey: ["report", "monthly", params.class_id, params.month],
+    queryKey: ["report", "monthly", params.class_id, params.month, params.subject, params.academic_year],
     queryFn: async () => {
       if (!params.class_id || !params.month) return null;
-      const res = await api.get<{ success: boolean; data: MonthlyReport }>(
-        `/reports/monthly?class_id=${params.class_id}&month=${params.month}`
-      );
+      let url = `/reports/monthly?class_id=${params.class_id}&month=${params.month}`;
+      if (params.subject) url += `&subject=${encodeURIComponent(params.subject)}`;
+      if (params.academic_year) url += `&academic_year=${encodeURIComponent(params.academic_year)}`;
+      
+      const res = await api.get<{ success: boolean; data: MonthlyReport }>(url);
       return res.data.data;
     },
     enabled: !!params.class_id && !!params.month,
@@ -46,12 +50,13 @@ export const useMonthlyReport = (params: ReportQueryParams) => {
  */
 export const useSemesterReport = (params: ReportQueryParams) => {
   return useQuery({
-    queryKey: ["report", "semester", params.class_id, params.semester, params.academic_year],
+    queryKey: ["report", "semester", params.class_id, params.semester, params.academic_year, params.subject],
     queryFn: async () => {
       if (!params.class_id || !params.semester || !params.academic_year) return null;
-      const res = await api.get<{ success: boolean; data: SemesterReport }>(
-        `/reports/semester?class_id=${params.class_id}&semester=${params.semester}&academic_year=${params.academic_year}`
-      );
+      let url = `/reports/semester?class_id=${params.class_id}&semester=${params.semester}&academic_year=${encodeURIComponent(params.academic_year)}`;
+      if (params.subject) url += `&subject=${encodeURIComponent(params.subject)}`;
+      
+      const res = await api.get<{ success: boolean; data: SemesterReport }>(url);
       return res.data.data;
     },
     enabled: !!params.class_id && !!params.semester && !!params.academic_year,
@@ -64,10 +69,12 @@ export const useSemesterReport = (params: ReportQueryParams) => {
 export const useRefreshDailyReport = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: { class_id: string; date: string }) => {
-      const res = await api.get<{ success: boolean; data: DailyReport }>(
-        `/reports/daily?class_id=${params.class_id}&date=${params.date}&force_refresh=true`
-      );
+    mutationFn: async (params: { class_id: string; date: string; subject?: string; academic_year?: string }) => {
+      let url = `/reports/daily?class_id=${params.class_id}&date=${params.date}&force_refresh=true`;
+      if (params.subject) url += `&subject=${encodeURIComponent(params.subject)}`;
+      if (params.academic_year) url += `&academic_year=${encodeURIComponent(params.academic_year)}`;
+      
+      const res = await api.get<{ success: boolean; data: DailyReport }>(url);
       return res.data;
     },
     onSuccess: (_, variables) => {
@@ -80,10 +87,12 @@ export const useRefreshDailyReport = () => {
 export const useRefreshMonthlyReport = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: { class_id: string; month: string }) => {
-      const res = await api.get<{ success: boolean; data: MonthlyReport }>(
-        `/reports/monthly?class_id=${params.class_id}&month=${params.month}&force_refresh=true`
-      );
+    mutationFn: async (params: { class_id: string; month: string; subject?: string; academic_year?: string }) => {
+      let url = `/reports/monthly?class_id=${params.class_id}&month=${params.month}&force_refresh=true`;
+      if (params.subject) url += `&subject=${encodeURIComponent(params.subject)}`;
+      if (params.academic_year) url += `&academic_year=${encodeURIComponent(params.academic_year)}`;
+      
+      const res = await api.get<{ success: boolean; data: MonthlyReport }>(url);
       return res.data;
     },
     onSuccess: (_, variables) => {
@@ -97,10 +106,11 @@ export const useRefreshMonthlyReport = () => {
 export const useRefreshSemesterReport = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: { class_id: string; semester: string; academic_year: string }) => {
-      const res = await api.get<{ success: boolean; data: SemesterReport }>(
-        `/reports/semester?class_id=${params.class_id}&semester=${params.semester}&academic_year=${params.academic_year}&force_refresh=true`
-      );
+    mutationFn: async (params: { class_id: string; semester: string; academic_year: string; subject?: string }) => {
+      let url = `/reports/semester?class_id=${params.class_id}&semester=${params.semester}&academic_year=${encodeURIComponent(params.academic_year)}&force_refresh=true`;
+      if (params.subject) url += `&subject=${encodeURIComponent(params.subject)}`;
+      
+      const res = await api.get<{ success: boolean; data: SemesterReport }>(url);
       return res.data;
     },
     onSuccess: (_, variables) => {

@@ -27,7 +27,9 @@ import { useUsers } from "@/queries/useUserQuery";
 import type { Class, CreateClassDto, UpdateClassDto } from "@/types";
 
 const classSchema = z.object({
-  class_name: z.string().trim().min(3, "Nama kelas minimal 3 karakter"),
+  room_name: z.string().trim().min(3, "Nama ruangan minimal 3 karakter"),
+  grade: z.coerce.number().min(1, "Grade minimal 1").max(12, "Grade maksimal 12"),
+  section: z.coerce.number().optional().nullable(),
   teacher_id: z.string().min(1, "Wali Kelas wajib dipilih"),
   academic_year: z
     .string()
@@ -79,7 +81,9 @@ export default function ClassForm({
   } = useForm<ClassFormValues>({
     resolver: zodResolver(classSchema),
     defaultValues: {
-      class_name: initialData?.class_name || "",
+      room_name: initialData?.room_name || "",
+      grade: initialData?.grade || 1,
+      section: initialData?.section || null,
       teacher_id: initialData?.teacher_id || (isTeacher && user ? user.id : ""),
       academic_year: initialData?.academic_year || "2026/2027",
       capacity: initialData?.capacity || 40,
@@ -92,7 +96,9 @@ export default function ClassForm({
       if (isEditing) {
         // Update
         const payload: UpdateClassDto = {
-          class_name: data.class_name,
+          room_name: data.room_name,
+          grade: data.grade,
+          section: data.section || undefined,
           teacher_id: data.teacher_id,
           capacity: data.capacity,
           description: data.description,
@@ -102,7 +108,9 @@ export default function ClassForm({
       } else {
         // Create
         const payload: CreateClassDto = {
-          class_name: data.class_name,
+          room_name: data.room_name,
+          grade: data.grade,
+          section: data.section || undefined,
           teacher_id: data.teacher_id,
           academic_year: data.academic_year,
           capacity: data.capacity,
@@ -127,18 +135,52 @@ export default function ClassForm({
       <form onSubmit={handleSubmit(onSubmit)}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="class_name">Nama Kelas</Label>
+            <Label htmlFor="room_name">Nama Ruangan (Contoh: Madinah)</Label>
             <Input
-              id="class_name"
-              {...register("class_name")}
+              id="room_name"
+              {...register("room_name")}
               disabled={isPending}
-              placeholder="Contoh: Kelas 10A"
+              placeholder="Contoh: Madinah"
             />
-            {errors.class_name && (
+            {errors.room_name && (
               <p className="text-xs text-red-500">
-                {errors.class_name.message}
+                {errors.room_name.message}
               </p>
             )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="grade">Tingkat / Grade</Label>
+              <Input
+                id="grade"
+                type="number"
+                {...register("grade")}
+                disabled={isPending}
+                placeholder="Contoh: 1"
+              />
+              {errors.grade && (
+                <p className="text-xs text-red-500">
+                  {errors.grade.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="section">Seksi (Opsional)</Label>
+              <Input
+                id="section"
+                type="number"
+                {...register("section")}
+                disabled={isPending}
+                placeholder="Contoh: 1"
+              />
+              {errors.section && (
+                <p className="text-xs text-red-500">
+                  {errors.section.message}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

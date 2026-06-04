@@ -111,6 +111,7 @@ export interface ReportQueryParams {
   from_date?: string; // for custom
   to_date?: string; // for custom
   format?: "json" | "csv" | "pdf" | "excel";
+  subject?: string;
 }
 
 /** Export request */
@@ -121,5 +122,6 @@ export interface ExportRequest {
   month?: string;
   semester?: string;
   academic_year?: string;
+  subject?: string;
   format: "csv" | "excel";
 }

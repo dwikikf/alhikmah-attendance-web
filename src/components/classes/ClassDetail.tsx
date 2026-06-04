@@ -5,12 +5,16 @@ import { useClass, useClassStudents } from "@/queries/useClassQuery";
 import { useClassAttendance } from "@/queries/useAttendanceQuery";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Users, Loader2, BookOpen, User, Download, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, Users, Loader2, BookOpen, User, Download, FileSpreadsheet, ArrowUpRight } from "lucide-react";
 import DataTable from "@/components/common/DataTable";
 import AttendanceStatusBadge from "@/components/attendance/AttendanceStatus";
+import ClassTeachersPanel from "./ClassTeachersPanel";
+import PromoteClassModal from "./PromoteClassModal";
+import TransferStudentModal from "./TransferStudentModal";
 import type { Class, ClassDetail as ClassDetailType } from "@/types";
 import api from "@/utils/api";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 interface ClassDetailProps {
   classId: string;
@@ -28,6 +32,10 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
 
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isExportingQR, setIsExportingQR] = useState(false);
+  const [isPromoteModalOpen, setIsPromoteModalOpen] = useState(false);
+  const [studentToTransfer, setStudentToTransfer] = useState<any>(null);
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const handleExportExcel = async () => {
     try {
@@ -38,7 +46,7 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `Data_Siswa_${classData?.class_name}.xlsx`);
+      link.setAttribute("download", `Data_Siswa_${classData?.display_name}.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -60,7 +68,7 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `QRCode_${classData?.class_name}.zip`);
+      link.setAttribute("download", `QRCode_${classData?.display_name}.zip`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -127,6 +135,23 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
     }
   ];
 
+  if (isAdmin) {
+    studentColumns.push({
+      key: "actions",
+      header: "Aksi",
+      cell: (row: any) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+          onClick={() => setStudentToTransfer(row)}
+        >
+          Pindah Kelas
+        </Button>
+      ),
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -135,17 +160,28 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">{classData.class_name}</h2>
+            <h2 className="text-2xl font-bold tracking-tight">{classData.display_name}</h2>
             <p className="text-muted-foreground">Tahun Ajaran {classData.academic_year}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {isAdmin && (
+            <Button
+              variant="default"
+              className="bg-yellow-600 hover:bg-yellow-700 text-white"
+              onClick={() => setIsPromoteModalOpen(true)}
+            >
+              <ArrowUpRight className="h-4 w-4 mr-2" />
+              Naik Kelas
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onEdit(classData as Class)}>Edit Kelas</Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="md:col-span-1">
+        <div className="md:col-span-1 space-y-6">
+          <Card>
           <CardHeader>
             <CardTitle className="text-lg">Informasi Kelas</CardTitle>
           </CardHeader>
@@ -182,6 +218,9 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
             )}
           </CardContent>
         </Card>
+
+        <ClassTeachersPanel classData={classData as Class} />
+        </div>
 
         <Card className="md:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between pb-2 border-b">
@@ -221,6 +260,26 @@ export default function ClassDetail({ classId, onBack, onEdit }: ClassDetailProp
           </CardContent>
         </Card>
       </div>
+
+      <PromoteClassModal
+        isOpen={isPromoteModalOpen}
+        onClose={() => setIsPromoteModalOpen(false)}
+        classData={classData as Class}
+        onSuccess={() => {
+          // Re-fetch or simple page reload / invalidate queries
+          // The easiest way is to let react-query refetch or just window.location.reload()
+          // We can't easily trigger refetch for useClass / useClassStudents from here without the queryClient
+          window.location.reload(); 
+        }}
+      />
+
+      <TransferStudentModal
+        isOpen={!!studentToTransfer}
+        onClose={() => setStudentToTransfer(null)}
+        student={studentToTransfer}
+        currentClass={classData as Class}
+        onSuccess={() => window.location.reload()}
+      />
     </div>
   );
 }

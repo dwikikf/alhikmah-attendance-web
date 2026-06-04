@@ -161,7 +161,7 @@ export default function StudentForm({
                 <SelectContent>
                   {classesData?.data.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.class_name}
+                      {c.display_name}
                     </SelectItem>
                   ))}
                 </SelectContent>

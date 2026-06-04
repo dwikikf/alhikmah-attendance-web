@@ -5,6 +5,8 @@ import { Calendar as CalendarIcon, Loader2, Search, RefreshCw } from "lucide-rea
 import { useDailyReport, useRefreshDailyReport } from "@/queries/useReportQuery";
 import { toast } from "sonner";
 import { useClasses } from "@/queries/useClassQuery";
+import { classTeacherService } from "@/services/classTeacherService";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -38,6 +40,8 @@ import type { AttendanceStatus } from "@/types";
 export default function DailyReportView() {
   const [date, setDate] = useState<Date>(new Date());
   const [classId, setClassId] = useState<string>("");
+  const [subject, setSubject] = useState<string>("Reguler");
+  const [academicYear, setAcademicYear] = useState<string>("");
 
   const { user } = useAuth();
   const { data: classesData } = useClasses();
@@ -48,7 +52,25 @@ export default function DailyReportView() {
   }) || [];
 
   const selectedClass = availableClasses.find(c => c.id === classId);
-  const className = selectedClass ? selectedClass.class_name : classId;
+  const className = selectedClass ? selectedClass.display_name : classId;
+
+  // Extract unique academic years
+  const academicYears = Array.from(new Set(availableClasses.map(c => c.academic_year).filter(Boolean))).sort().reverse();
+  
+  if (academicYears.length > 0 && !academicYear && selectedClass) {
+    setAcademicYear(selectedClass.academic_year);
+  } else if (academicYears.length > 0 && !academicYear) {
+    setAcademicYear(academicYears[0]);
+  }
+
+  // Fetch subjects for selected class
+  const { data: teachersData } = useQuery({
+    queryKey: ["classTeachers", classId],
+    queryFn: () => classTeacherService.getClassTeachers(classId),
+    enabled: !!classId,
+  });
+
+  const subjects = Array.from(new Set(teachersData?.map(t => t.subject).filter(Boolean))) || [];
 
   // Fetch report data
   const {
@@ -58,13 +80,15 @@ export default function DailyReportView() {
   } = useDailyReport({
     class_id: classId,
     date: format(date, "yyyy-MM-dd"),
+    subject: subject === "Reguler" ? undefined : subject,
+    academic_year: academicYear || undefined,
   });
 
   const { mutate: refreshReport, isPending: isRefreshing } = useRefreshDailyReport();
 
   const handleRefresh = () => {
     if (!classId || !date) return;
-    refreshReport({ class_id: classId, date: format(date, "yyyy-MM-dd") }, {
+    refreshReport({ class_id: classId, date: format(date, "yyyy-MM-dd"), subject: subject === "Reguler" ? undefined : subject, academic_year: academicYear || undefined }, {
       onSuccess: () => {
         toast.success("Data laporan berhasil diperbarui");
       },
@@ -115,7 +139,7 @@ export default function DailyReportView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-lg border">
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-lg border flex-wrap">
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select
             value={classId}
@@ -126,7 +150,40 @@ export default function DailyReportView() {
             </SelectTrigger>
             <SelectContent>
               {availableClasses.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{c.class_name}</SelectItem>
+                <SelectItem key={c.id} value={c.id}>{c.display_name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select
+            value={academicYear}
+            onValueChange={(val) => setAcademicYear(val || "")}
+          >
+            <SelectTrigger className="w-36 bg-background">
+              <SelectValue placeholder="Tahun Ajaran" />
+            </SelectTrigger>
+            <SelectContent>
+              {academicYears.map((year) => (
+                <SelectItem key={year} value={year}>{year}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select
+            value={subject}
+            onValueChange={(val) => setSubject(val || "Reguler")}
+          >
+            <SelectTrigger className="w-40 bg-background">
+              <SelectValue placeholder="Jenis Absensi" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Reguler">Reguler</SelectItem>
+              {subjects.map((sub) => (
+                <SelectItem key={sub} value={sub as string}>{sub as string}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -174,7 +231,7 @@ export default function DailyReportView() {
             reportType="harian"
             classId={classId}
             date={format(date, "yyyy-MM-dd")}
-            filename={`Laporan Kehadiran Harian Kelas ${className}`}
+            filename={`Laporan_${subject.replace(/\s+/g, '_')}_Harian_${className.replace(/\s+/g, '_')}_${academicYear.replace(/\//g, '-')}`}
           />
         </div>
       </div>
@@ -191,7 +248,14 @@ export default function DailyReportView() {
           Terjadi kesalahan saat memuat data.
         </div>
       ) : report ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-6">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-bold tracking-tight text-gray-900">
+              Laporan {subject} &mdash; {className} &mdash; {academicYear}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 space-y-6">
             <Card>
               <CardHeader>
@@ -256,6 +320,7 @@ export default function DailyReportView() {
               </CardContent>
             </Card>
           </div>
+        </div>
         </div>
       ) : (
         <div className="flex items-center justify-center py-12 border border-dashed rounded-lg bg-muted/10 text-muted-foreground">
