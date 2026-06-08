@@ -44,11 +44,14 @@ interface StudentListProps {
   onViewDetail: (student: Student) => void;
 }
 
+import { useQueryClient } from "@tanstack/react-query";
+
 export default function StudentList({
   onAdd,
   onEdit,
   onViewDetail,
 }: StudentListProps) {
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [classFilter, setClassFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("active");
@@ -101,7 +104,15 @@ export default function StudentList({
         </div>
       ),
     },
-    { key: "class_name", header: "Kelas", sortable: true },
+    {
+      key: "class_name",
+      header: "Kelas",
+      sortable: true,
+      cell: (row: Student) => {
+        const studentClass = classesData?.data?.find(c => c.id === row.class_id);
+        return studentClass ? studentClass.display_name : (row.class_name || "-");
+      }
+    },
     {
       key: "gender",
       header: "L/P",
@@ -184,7 +195,7 @@ export default function StudentList({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Semua Kelas</SelectItem>
-              {classesData?.data.map((c) => (
+              {classesData?.data?.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
                   {c.display_name}
                 </SelectItem>
@@ -206,7 +217,7 @@ export default function StudentList({
           </Select>
         </div>
         <div className="flex gap-2">
-          <BulkStudentImport onSuccess={() => {}} />
+          <BulkStudentImport onSuccess={() => queryClient.invalidateQueries({ queryKey: ["students"] })} />
           <Button
             onClick={onAdd}
             className="gap-2 bg-emerald-600 hover:bg-emerald-700"
